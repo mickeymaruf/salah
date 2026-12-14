@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Runs inside the emulator job. Installs the APK, gives the app a profile (so it skips onboarding), starts it, and checks that it handed the home screen widget its data
-# without an error. Everything it saw goes to ./report, and the job fails if the widget did not get its data.
+# without an error. Then it checks the prayer reminders: the app must have planned them, and when the emulator's clock is moved to the
+# next one, the "Did you pray?" notification must appear with the app in the background. Everything it saw goes to ./report, and the
+# job fails if either check fails.
 set -u
 APK="$1"
 PKG=app.salah.prayertracker
@@ -64,4 +66,33 @@ if ! grep -q "__expo_widgets_SalahWidget_props" report/widget-prefs.xml; then ec
 elif grep -q "&quot;error&quot;" report/widget-prefs.xml; then echo "FAIL: the widget was given an error instead of data"; STATUS=1
 elif ! grep -q "queue" report/widget-prefs.xml; then echo "FAIL: the widget data has no queue"; STATUS=1
 else echo "OK: the widget has its data"; fi
+
+echo "=== reminders ==="
+adb shell cat "/data/data/$PKG/shared_prefs/expo.modules.notifications.SharedPreferencesNotificationsStore.xml" > report/notification-store.xml 2>&1
+adb shell dumpsys alarm > report/alarms.txt 2>&1
+python3 - <<'PY2' > report/asks.txt
+import re
+ids = re.findall(r'name="notification_request-(ask-[^"]+)"', open('report/notification-store.xml').read())
+times = sorted(int(i.rsplit('-', 1)[1]) for i in ids)
+print(len(ids))
+print(times[0] if times else 0)
+print(sorted(set(i[4:14] for i in ids))[-1] if ids else 'none')
+PY2
+ASKS=$(sed -n 1p report/asks.txt); NEXT_MS=$(sed -n 2p report/asks.txt); LAST_DAY=$(sed -n 3p report/asks.txt)
+echo "planned asks: $ASKS, last day: $LAST_DAY"
+echo "app alarms registered with the system: $(grep -c "$PKG" report/alarms.txt)"
+grep -A3 -i "next alarm clock" report/alarms.txt | head -8
+if [ "$ASKS" -eq 0 ]; then echo "FAIL: the app planned no reminders"; STATUS=1
+else
+  # Leave the app in the background, then move the clock just past the next ask.
+  adb shell input keyevent KEYCODE_HOME; sleep 3
+  adb shell settings put global auto_time 0
+  AT=$(( NEXT_MS / 1000 + 20 ))
+  adb shell date -u "$(date -u -d "@$AT" +%m%d%H%M%Y.%S)" > /dev/null
+  sleep 25
+  adb shell dumpsys notification --noredact > report/notifications.txt 2>&1
+  adb exec-out screencap -p > report/after-reminder.png
+  if grep -A40 "pkg=$PKG" report/notifications.txt | grep -q "Time for"; then echo "OK: the reminder appeared at its time"
+  else echo "FAIL: no reminder appeared when the clock reached the next ask"; STATUS=1; fi
+fi
 exit $STATUS

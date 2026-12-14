@@ -71,6 +71,9 @@ function Settings({ profile }: { profile: Profile }) {
             value={notifications.status === 'denied' ? 'Off' : 'On'}
             onPress={notifications.status === 'denied' ? notifications.fix : () => Linking.openSettings()}
           />
+          {notifications.exactAlarms === 'denied' ? (
+            <SettingsRow label="Exact reminder times" value="Off" onPress={notifications.fixExactAlarms} />
+          ) : null}
           {proofFlowEnabled ? (
             <>
             <SettingsRow

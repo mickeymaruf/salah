@@ -46,6 +46,20 @@ describe('planAsks', () => {
     expect(plan[0].fireAt).toEqual(at(10, 15, 42));
   });
 
+  it('keeps the first ask of every prayer for a month on the Android budget', () => {
+    const monthTimes = (day: Date): DayTimes => {
+      const on = (hour: number, minute = 0) => new Date(day.getFullYear(), day.getMonth(), day.getDate(), hour, minute);
+      return { fajr: on(5), dhuhr: on(12), asr: on(15, 42), maghrib: on(17, 21), isha: on(19) };
+    };
+    const plan = planAsks({ ...base, timesOf: monthTimes, daysAhead: 30, budget: 400, from: at(1, 3, 0) });
+    expect(plan).toHaveLength(400);
+    const firsts = new Set(plan.filter((a) => a.first).map((a) => askKey(a.date, a.prayer)));
+    for (let day = 1; day <= 30; day++) {
+      const date = `2026-11-${String(day).padStart(2, '0')}`;
+      for (const prayer of ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'] as const) expect(firsts.has(askKey(date, prayer))).toBe(true);
+    }
+  });
+
   it('plans nothing for a prayer already marked prayed', () => {
     const prayed = new Set([askKey('2026-11-10', 'asr')]);
     const plan = planAsks({ ...base, prayed, from: at(10, 15, 0) });

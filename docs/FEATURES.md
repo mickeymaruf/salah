@@ -291,6 +291,7 @@ Shipped features, what they do, who owns the code, how to extend them.
 - Owns: `src/features/reminder/` (`askPlan.ts` planner and missed rule, `scheduleAsks.ts` native scheduling, `channels.ts` silent
   Android channel, `verses.ts` and generated `verseData.ts`, `memory.ts` and `memoryStorage.ts` for the last answer and last verse,
   `ReminderScreen.tsx` and `components/`), `app/remind.tsx`, `scripts/make-verses.js`, `scripts/prepare-tick.js`, `assets/images/tick-white*.png`.
+- Asks are planned 30 days ahead on Android (3 on iOS) and use alarm-clock delivery on Android. The emulator check on GitHub moves the clock to the next ask and fails if it does not appear.
 - Notifications carry `sound: false`, `interruptionLevel: 'timeSensitive'` and `data.kind = 'ask'`. Tapping one opens `/remind`; while the app is open the screen
   opens by itself.
 

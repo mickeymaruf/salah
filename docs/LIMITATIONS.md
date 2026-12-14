@@ -34,6 +34,12 @@
 - Reminder: iOS keeps 64 pending notifications, so only about 60 asks are planned and repeats are topped up each time the app opens. If the app is not opened for a day, only the first ask of each prayer is left.
 - Reminder: a notification can be swiped away, and a repeat is then only a notification again 10 minutes later. Closing a screen that was opened by tapping an ask moves the next ask to 10 minutes from the close.
 - Reminder: a prayer is logged as missed only when the app next opens after the next prayer began.
+- Reminder: nothing runs in the background to plan more asks. Android plans 30 days ahead (iOS 3), so the asks stop if the app is not opened for that long.
+  The first ask of every prayer is kept for the whole month, but the 10 minute repeats only cover the next day or two (400 alarms in all); each open plans them again.
+- Reminder, Android: each ask is an alarm-clock alarm, so the status bar shows an alarm icon and the lock screen or clock app may show the next ask as "next alarm".
+- Reminder, Xiaomi (MIUI, the Poco F1) and some other phones: when the app is swiped away or cleaned from recents, or the phone restarts with autostart off, the system deletes
+  all the app's alarms until the app is opened again. Allow autostart and set battery to "No restrictions" for Salah. The app cannot change these settings itself.
+- Reminder, Android 14+: exact alarms are off for new installs. Settings then shows "Exact reminder times: Off"; without it the asks arrive at a rough time.
 
 - iOS has no alarm API for normal apps. Alarms are local notifications. They respect the silent switch,
   Focus modes and Do Not Disturb. Notification sounds are capped at 30 seconds, the tones here are 4 seconds.

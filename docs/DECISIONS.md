@@ -428,7 +428,7 @@ Format: date, title, context, decision, consequence.
 - Decision: nothing in the flow makes a sound or vibrates. Notifications are `sound: false` with a no-sound, no-vibration Android channel (`ask-silent`), and the foreground handler never plays a sound. On iPhone they are
   Time Sensitive (entitlement `com.apple.developer.usernotifications.time-sensitive` in `app.json`).
 - Decision: the next ask is "10 minutes after the last answer". The last answer per prayer is kept in AsyncStorage (`salah.reminder`) and the planner restarts its 10 minute grid from it; with no answer the grid starts at the prayer time.
-  Planning covers 3 days. Each prayer window always keeps its next ask, and the rest of the 60 (iOS) or 250 (Android) slots go to the soonest repeats.
+  Planning covers 3 days on iOS and 30 on Android (changed 2026-12-14, see below). Each prayer window always keeps its next ask, and the rest of the 60 (iOS) or 400 (Android) slots go to the soonest repeats.
 - Decision: when the next prayer begins with no mark, the prayer is logged as missed the next time the app opens (`REMINDER_STOPS_AT_NEXT_PRAYER`, one constant, open question for the product owner). This reverses "Missed is a choice, not a default" (2026-11-05)
   for prayers after the reminders first ran (`since` in the memory); older days stay unmarked. Set the constant to false to ask for 12 hours instead and never log a miss by itself.
 - Decision: the verses come from the Al Quran Cloud API by surah:ayah (Tanzil Uthmani text, Sahih International) through `scripts/make-verses.js`, not typed by hand. The leading section sign of 19:59 is dropped. They are placeholders until a scholar checks them. The
@@ -452,3 +452,12 @@ Format: date, title, context, decision, consequence.
 - Decision: taps are counted only while the app is not in the foreground, so a touch on the screen, which also shakes the phone, is never counted twice. The `stopWithTask` flag stops the service if the app is swiped away.
 - Decision: the GitHub Android workflow also runs when `modules/**` changes.
 
+## 2026-12-14 Reminders that keep coming
+
+- Context: the user had no reminder at all for over a month on the Poco F1. The planner only planned 3 days ahead and nothing in the background planned more, so a phone that
+  did not open the app went quiet after 3 days. Ordinary exact alarms can also be delayed or dropped by battery savers.
+- Decision: Android plans 30 days ahead with up to 400 alarms (the system allows 500 per app), and every ask uses `delivery: 'alarmClock'` (`AlarmManager.setAlarmClock`), which
+  Doze and phone makers' battery savers do not defer. Settings shows "Exact reminder times: Off" when Android 12+ has not granted exact alarms. iOS is unchanged.
+- Decision: the GitHub emulator check now also proves the reminders work: the app must have planned asks, and moving the emulator's clock to the next one must post the
+  "Did you pray?" notification while the app is in the background.
+- Not done: no sound and no full screen over the lock screen. Both would undo the silent-flow decision above and wait for the user.

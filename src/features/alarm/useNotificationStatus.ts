@@ -9,15 +9,22 @@ export type NotificationStatus = 'unknown' | 'granted' | 'denied';
 export function useNotificationStatus() {
   const [status, setStatus] = useState<NotificationStatus>('unknown');
   const [canAskAgain, setCanAskAgain] = useState(true);
+  // Android 12+ only. Without it the reminders arrive at a rough time instead of on the minute (Android 14 denies it to
+  // new installs by default).
+  const [exactAlarms, setExactAlarms] = useState<NotificationStatus>('unknown');
 
   useEffect(() => {
-    const check = () =>
+    const check = () => {
       Notifications.getPermissionsAsync()
         .then((permission) => {
           setStatus(permission.granted ? 'granted' : 'denied');
           setCanAskAgain(permission.canAskAgain);
         })
         .catch(() => undefined);
+      Notifications.getExactAlarmPermissionsAsync()
+        .then((permission) => setExactAlarms(permission.granted ? 'granted' : 'denied'))
+        .catch(() => undefined);
+    };
     check();
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active') check();
@@ -35,5 +42,15 @@ export function useNotificationStatus() {
     }
   };
 
-  return { status, fix };
+  // Opens the system screen for "Alarms and reminders". The foreground check above picks up the answer.
+  const fixExactAlarms = async () => {
+    try {
+      const permission = await Notifications.requestExactAlarmPermissionsAsync();
+      setExactAlarms(permission.granted ? 'granted' : 'denied');
+    } catch {
+      await Linking.openSettings();
+    }
+  };
+
+  return { status, fix, exactAlarms, fixExactAlarms };
 }
